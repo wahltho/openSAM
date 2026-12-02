@@ -35,7 +35,7 @@ namespace fem = flat_earth_math;
 extern void ReadWav(const std::string& fname, Sound& sound);
 
 Sound Jetway::alert_;
-quadtree::LLQuadTree<double, Jetway, kMaxJwPerNode> jw_quadtree;
+quadtree::LLQuadTree<double, Jetway, kMaxJwPerNode> jw_quadtree(40);
 std::vector<Jetway*> jw_list;
 
 bool Jetway::Lock(int pid) noexcept {  // -> whether lock could be aquired
@@ -183,9 +183,9 @@ void Jetway::Initialize() {
 
 // static
 void Jetway::Finalize() {
-#if 1
     // dump the quadtree and the list of jetways for debugging
     jw_quadtree.Dump();
+#if 0
     for (int i = 0; i < (int)jw_list.size(); i++) {
         Jetway* jw = jw_list[i];
         LogMsg("jw[{}]: '{}', ll: ({:.6}, {:.6}), is_undefined: {}, local: x: {:5.3f}, z: {:5.3f}, y: {:5.3f}, psi: {:4.1f}", i,

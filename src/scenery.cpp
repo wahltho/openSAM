@@ -779,7 +779,7 @@ void Scenery::CollectSceneries(const SceneryPacks& scp, bool manage_xp12_jetways
         //jw_quadtree.Dump();
     }
 
-    LogMsg("Finished collecting sceneries, total jetways in quadtree: {}", jw_quadtree.size());
+    LogMsg("Finished collecting sceneries, total jetways in quadtree: {}, max depth: {}", jw_quadtree.size(), jw_quadtree.max_depth());
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////

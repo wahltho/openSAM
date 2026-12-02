@@ -38,7 +38,7 @@ static constexpr float kJw2Stand = 28.0;            // m, max dist jw to stand
 namespace fem = flat_earth_math;
 
 std::unordered_map<std::string, AptAirport*> AptAirport::apt_airports_;
-quadtree::LLQuadTree<double, AptAirport, AptAirport::kMaxAirportsPerNode> AptAirport::apt_quadtree_;  // for fast lookup by position
+quadtree::LLQuadTree<double, AptAirport, AptAirport::kMaxAirportsPerNode> AptAirport::apt_quadtree_(20);  // for fast lookup by position
 
 static bool operator<(const AptStand& a, const AptStand& b) {
     return a.name < b.name;

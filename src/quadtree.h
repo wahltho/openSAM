@@ -120,9 +120,13 @@ class LLQuadTree {
    protected:
     friend class LLQuadTreeNode<Float, Item, kMaxItem>;
     int next_node_id_ = 0;
+    int max_depth_ = 0;
+    int depth_limit_;       // prevent infinite recursion, e.g. many dup items
 
    public:
-    LLQuadTree() = default;
+    LLQuadTree() = delete;
+    explicit LLQuadTree(int depth_limit) : depth_limit_(depth_limit) {}
+
     LLQuadTree(const LLQuadTree&) = delete;
     LLQuadTree(LLQuadTree&&) = delete;
     LLQuadTree& operator=(const LLQuadTree&) = delete;
@@ -137,6 +141,7 @@ class LLQuadTree {
     // find all items in a box, e.g. jetways near to a stand
     std::unordered_map<Item*, bool> FindInBox(const Box<Float>& box, LLQtFilterCb<Item> filter) const;
 
+    int max_depth() const { return max_depth_; }
     void Dump();    // for debugging
 };
 

@@ -24,7 +24,7 @@
 #include <cassert>
 #include <cmath>
 #include <functional>
-
+#include <stdexcept>
 #include "quadtree.h"
 #include "log_msg.h"
 
@@ -100,6 +100,7 @@ template <typename Float, typename Item, int kMaxItem>
 class LLQuadTreeNode {
     LLQuadTree<Float, Item, kMaxItem>& tree_;
     const int id_;
+    const int depth_;
 
    protected:
     friend class LLQuadTree<Float, Item, kMaxItem>;
@@ -112,18 +113,24 @@ class LLQuadTreeNode {
     bool Verify(const char* label) const;
 
    public:
-    LLQuadTreeNode(LLQuadTree<Float, Item, kMaxItem>& tree, int id, Box<Float> bounds, Item* item);
+    LLQuadTreeNode(LLQuadTree<Float, Item, kMaxItem>& tree, int id, int depth, Box<Float> bounds, Item* item);
     void Insert(Item* item);
     void Dump(const char* label, int indent, bool no_recurse = false) const;
 };
 
 template <typename Float, typename Item, int kMaxItem>
-LLQuadTreeNode<Float, Item, kMaxItem>::LLQuadTreeNode(LLQuadTree<Float, Item, kMaxItem>& tree, int id,
+LLQuadTreeNode<Float, Item, kMaxItem>::LLQuadTreeNode(LLQuadTree<Float, Item, kMaxItem>& tree, int id, int depth,
                                                       Box<Float> bounds, Item* item)
-    : tree_(tree), id_(id), bounds_(bounds) {
+    : tree_(tree), id_(id), depth_(depth), bounds_(bounds) {
     assert(item != nullptr);
     [[maybe_unused]] auto item_bounds = item->bounds();
     assert(bounds_.Intersects(item_bounds));  // The item must intersect with the node's bounds
+    if (depth > tree_.depth_limit_) {
+        LogMsg("Exceeded quadtree depth with item ll:({:.6f}, {:.6f}) '{}'", item->lat(), item->lon(), item->repr());
+        LogMsg("likely duplicate items");
+        throw std::runtime_error("Exceeded quadtree depth limit");
+    }
+    tree_.max_depth_ = std::max(tree_.max_depth_, depth);
     items_.reserve(kMaxItem);
     items_.push_back(item);
     n_below_ = 1;
@@ -146,7 +153,7 @@ void LLQuadTreeNode<Float, Item, kMaxItem>::Insert(Item* new_item) {
             if (quadrants[i].Intersects(item_bounds)) {
                 if (!children_[i]) {
                     children_[i] = std::make_unique<LLQuadTreeNode<Float, Item, kMaxItem>>(
-                        tree_, tree_.next_node_id_++, quadrants[i], item);
+                        tree_, tree_.next_node_id_++, depth_ + 1, quadrants[i], item);
                 } else
                     children_[i]->Insert(item);
             }
@@ -187,8 +194,8 @@ void LLQuadTreeNode<Float, Item, kMaxItem>::Dump(const char* label, int indent, 
     Float dlon = bounds_.max_lon_ - bounds_.min_lon_;
     Float dlat_m = dlat * kLat2M<Float>;
     Float dlon_m = dlon * kLat2M<Float> * std::cos((bounds_.min_lat_ + bounds_.max_lat_) / 2 * kD2R<Float>);
-    LogMsg("{:>{}}Node {} {}: lon ({:.3f}, {:.3f}] - lat ({:.3f}, {:.3f}], n_below {}, size ({:.3f} m, {:.3f} m)",
-           "", indent, id_, label, bounds_.min_lon_, bounds_.max_lon_, bounds_.min_lat_, bounds_.max_lat_, n_below_, dlon_m, dlat_m);
+    LogMsg("{:>{}}Node {}/{} {}: lon ({:.3f}, {:.3f}] - lat ({:.3f}, {:.3f}], n_below {}, size ({:.3f} m, {:.3f} m)",
+           "", indent, id_, depth_, label, bounds_.min_lon_, bounds_.max_lon_, bounds_.min_lat_, bounds_.max_lat_, n_below_, dlon_m, dlat_m);
     for (Item* item : items_) {
         if (item->deleted())
             continue;  // Skip deleted items
@@ -248,7 +255,7 @@ fail:
 template <typename Float, typename Item, int kMaxItem>
 void LLQuadTree<Float, Item, kMaxItem>::Insert(Item* item) {
     if (root_ == nullptr) {
-        root_ = std::make_unique<LLQuadTreeNode<Float, Item, kMaxItem>>(*this, next_node_id_++,
+        root_ = std::make_unique<LLQuadTreeNode<Float, Item, kMaxItem>>(*this, next_node_id_++, 0,
                                                                          Box<Float>{-180, -90, 180, 90}, item);
     } else
         root_->Insert(item);

@@ -48,7 +48,7 @@ std::vector<SamDrf> SamDrf::sam_drfs;
 unsigned long long stat_sc_last;
 std::vector<Jetway*> jw_list;
 
-quadtree::LLQuadTree<double, Jetway, kMaxJwPerNode> jw_quadtree;
+quadtree::LLQuadTree<double, Jetway, kMaxJwPerNode> jw_quadtree(40);
 std::vector<OsJwModel*> os_jw_model_list;
 void XP12Jetway::Animate() {};
 
