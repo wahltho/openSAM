@@ -184,16 +184,11 @@ void MyPlane::AutoModeSet(bool auto_mode) {
 
     auto_mode_ = auto_mode;
 
-    if (state_ == kDocking || state_ == kUndocking) {
-        for (auto ajw_idx : active_jws_)
-            nearest_jws_[ajw_idx].ResetJw();
-
-        state_ = kIdle;
+    if (state_ == kDocking || state_ == kUndocking)
         return;
-    }
 
     if (auto_mode && state_ == kSelectJws)
-        return;
+        return;  // let the StateMachine handle it on next occasion
 
     if (!auto_mode && state_ == kCanDock) {
         for (auto ajw_idx : active_jws_)
@@ -201,7 +196,7 @@ void MyPlane::AutoModeSet(bool auto_mode) {
 
         active_jws_.clear();
         state_ = kParked;
-        return;
+        return;  // let the StateMachine handle it
     }
 }
 
