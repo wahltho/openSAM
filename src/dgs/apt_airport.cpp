@@ -33,7 +33,7 @@
 
 namespace dgs {
 
-static constexpr float kJw2Stand = 28.0;            // m, max dist jw to stand
+static constexpr float kJw2Stand = 35.0;            // m, max dist jw to stand
 
 namespace fem = flat_earth_math;
 
@@ -69,7 +69,7 @@ void AptAirport::ComputeBBox() {
     bbox_min_ = {+1000.0, +1000.0};
 
     for (const auto& s : stands_) {
-        const double dlon = kDlat * std::cos(s.lat * kD2R);
+        const double dlon = kDlat * fem::cos_d(s.lat);
         bbox_min_.lon = std::min(bbox_min_.lon, fem::RA(s.lon - dlon));
         bbox_max_.lon = std::max(bbox_max_.lon, fem::RA(s.lon + dlon));
         bbox_min_.lat = std::min(bbox_min_.lat, s.lat - kDlat);
@@ -77,7 +77,7 @@ void AptAirport::ComputeBBox() {
     }
 
     for (const auto& r : rwys_) {
-        const double dlon = kDlat * std::cos(r.end1.lat * kD2R);
+        const double dlon = kDlat * fem::cos_d(r.end1.lat);
         bbox_min_.lon = std::min(bbox_min_.lon, fem::RA(r.end1.lon - dlon));
         bbox_max_.lon = std::max(bbox_max_.lon, fem::RA(r.end1.lon + dlon));
         bbox_min_.lat = std::min(bbox_min_.lat, r.end1.lat - kDlat);
@@ -126,12 +126,19 @@ bool AptAirport::ParseAptDat(const std::string& fn, bool ignore, bool filter_aut
 
             for (int i = jw_start_idx; i < (int)jetways.size(); i++) {
                 auto& jw = jetways[i];
-                for (auto& s : arpt->stands_)
-                    if (fem::len(jw.cabin - fem::LLPos{s.lon, s.lat}) < kJw2Stand) {
-                        s.has_xp12_jw = true;
-                        jw.stand_name = s.name;
-                        break;
+                for (auto& s : arpt->stands_) {
+                    fem::Vec2 to_cabin_v = jw.cabin - fem::LLPos(s.lat, s.lon);
+                    if (fem::len(to_cabin_v) < kJw2Stand) {
+                        // jw must be on the left
+                        float to_cabin_a = fem::R2D(std::atan2(to_cabin_v.y, to_cabin_v.x));
+                        float rel_a = fem::RA(to_cabin_a - (90.0f - s.hdgt));
+                        if (rel_a >= 5.0f) {
+                            s.has_xp12_jw = true;
+                            jw.stand_name = s.name;
+                            break;
+                        }
                     }
+                }
             }
 
             total_stands += arpt->stands_.size();
@@ -248,7 +255,7 @@ bool AptAirport::ParseAptDat(const std::string& fn, bool ignore, bool filter_aut
             arpt->has_xp12_jws_ = true;
             AptJetway jw;
             sscanf(line.c_str(), "%*d %lf %lf %f %d %d %*f %f %f", &jw.pos.lat, &jw.pos.lon, &jw.hdgt, &jw.style, &jw.length_code, &jw.length, &jw.cabin_hdgt);
-            fem::Vec2 dir{std::cos((90.0f - jw.hdgt) * kD2R), std::sin((90.0f - jw.hdgt) * kD2R)};
+            fem::Vec2 dir{fem::cos_d(90.0f - jw.hdgt), fem::sin_d(90.0f - jw.hdgt)};
             jw.cabin = jw.pos + jw.length * dir;
             jetways.push_back(std::move(jw));
             continue;
