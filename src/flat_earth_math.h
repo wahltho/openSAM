@@ -31,72 +31,85 @@
 
 #pragma once
 #include <cmath>
+#include <numbers>
+#include <concepts>
 
 namespace flat_earth_math {
 
+static constexpr float kD2R = std::numbers::pi / 180.0;
 static constexpr float kLat2m = 111120;  // 1° lat in m
 
 // return relative angle in (-180, 180]
-static inline double RA(double angle) {
+template <std::floating_point Float>
+static inline Float RA(Float angle) {
     // optimize for small angles, which are more common in our use case
-    while (angle > 180.0)
-        angle -= 360.0;
+    while (angle > static_cast<Float>(180))
+        angle -= static_cast<Float>(360);
 
-    while (angle <= -180.0)
-        angle += 360.0;
+    while (angle <= static_cast<Float>(-180))
+        angle += static_cast<Float>(360);
 
     return angle;
 }
 
-static inline float RA(float angle) {
-    // optimize for small angles, which are more common in our use case
-    while (angle > 180.0f)
-        angle -= 360.0f;
+template <std::floating_point Float>
+static inline Float D2R(Float angle) noexcept {
+    return angle * std::numbers::pi_v<Float> / static_cast<Float>(180);
+}
 
-    while (angle <= -180.0f)
-        angle += 360.0f;
+template <std::floating_point Float>
+static inline Float R2D(Float angle) noexcept {
+    return angle * static_cast<Float>(180) / std::numbers::pi_v<Float>;
+}
 
-    return angle;
+template <std::floating_point Float>
+static inline Float cos_d(Float angle) noexcept {
+    return std::cos(D2R(angle));
+}
+
+template <std::floating_point Float>
+static inline Float sin_d(Float angle) noexcept {
+    return std::sin(D2R(angle));
 }
 
 struct LLPos {
     double lon, lat;  // right, up
     LLPos() = default;
-    LLPos(double lat, double lon) : lon(lon), lat(lat) {}  // in conventional order (lat, lon)
+    LLPos(double lat, double lon) : lon(lon), lat(lat) {}   // in conventional order (lat, lon)
 };
 
 struct Vec2 {
     double x, y;  // right, up
 };
 
-static inline double len(const Vec2& v) { return std::sqrt(v.x * v.x + v.y * v.y); }
+static inline double len(const Vec2& v) noexcept{ return std::sqrt(v.x * v.x + v.y * v.y); }
 
 // pos b - pos a
-static inline Vec2 operator-(const LLPos& b, const LLPos& a) {
-    return {RA(b.lon - a.lon) * kLat2m * std::cos(a.lat * 0.01745329252), RA(b.lat - a.lat) * kLat2m};
+static inline Vec2 operator-(const LLPos& b, const LLPos& a) noexcept {
+    return {RA(b.lon - a.lon) * kLat2m * cos_d(a.lat), RA(b.lat - a.lat) * kLat2m};
 }
 
 // pos + vec
-static inline LLPos operator+(const LLPos& p, const Vec2& v) {
-    return {RA(p.lon + v.x / (kLat2m * std::cos(p.lat * 0.01745329252))), RA(p.lat + v.y / kLat2m)};
+static inline LLPos operator+(const LLPos& p, const Vec2& v) noexcept {
+    return LLPos(RA(p.lat + v.y / kLat2m), RA(p.lon + v.x / (kLat2m * cos_d(p.lat))));
 }
 
 // vec b - vec a
-static inline Vec2 operator-(const Vec2& b, const Vec2& a) { return {b.x - a.x, b.y - a.y}; }
+static inline Vec2 operator-(const Vec2& b, const Vec2& a) noexcept { return {b.x - a.x, b.y - a.y}; }
 
 // vec + vec
-static inline Vec2 operator+(const Vec2& a, const Vec2& b) { return {a.x + b.x, a.y + b.y}; }
+static inline Vec2 operator+(const Vec2& a, const Vec2& b) noexcept { return {a.x + b.x, a.y + b.y}; }
 
 // c * vec
-static inline Vec2 operator*(double c, const Vec2& v) { return {c * v.x, c * v.y}; }
+static inline Vec2 operator*(double c, const Vec2& v) noexcept { return {c * v.x, c * v.y}; }
 
 // vec * vec
-static inline double operator*(const Vec2& a, const Vec2& b) {
+static inline double operator*(const Vec2& a, const Vec2& b) noexcept {
     return a.x * b.x + a.y * b.y;  // dot product
 }
 
 // pos in rectangle defined by lower_left and upper_right
-static inline bool InRect(const LLPos& pos, const LLPos& lower_left, const LLPos& upper_right) {
+static inline bool InRect(const LLPos& pos, const LLPos& lower_left, const LLPos& upper_right) noexcept{
     if (!(pos.lat >= lower_left.lat && pos.lat <= upper_right.lat))
         return false;
 
