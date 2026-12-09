@@ -989,6 +989,11 @@ const std::string& JwCtrl::name() const noexcept{
 
 void JwCtrl::ResetJw() {
     jw_->Reset();
+    if (jw_->class_code() == Jetway::kXP12Jw) {
+        // jw is instanced and must be moved to the reset position
+        auto xp12jw = static_cast<XP12Jetway*>(jw_);
+        xp12jw->Animate();
+    }
 }
 
 // static
