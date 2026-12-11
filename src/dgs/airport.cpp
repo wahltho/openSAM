@@ -474,6 +474,15 @@ float Airport::StateMachine() {
 
     Stand& as = *stands_[active_stand_];
 
+    if (UsesExternalGuidance(as)) {
+        as.SetIdle();
+        // Retain stand selection, but restart arrival if the claim disappears.
+        // Do not advance to native docking/chocks behind the original DGS.
+        state_ = kEngaged;
+        state_change_ts_ = now;
+        return 0.2f;
+    }
+
     // xform plane pos into stand local coordinate system
     float plane_sl_x, plane_sl_z;
     as.Local2Stand(XPLMGetDatad(plane_x_dr), XPLMGetDatad(plane_z_dr), plane_sl_x, plane_sl_z);

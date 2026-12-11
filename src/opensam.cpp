@@ -47,6 +47,7 @@
 #include "autodgs_airport.h"
 #include "dgs/plane.h"
 #include "sam1_dgs.h"
+#include "autogate/compat.h"
 #include "scenery.h"
 #include "simbrief.h"
 #include "time_code_block.h"
@@ -155,6 +156,8 @@ XPLMProbeRef probe_ref;
 static fem::LLPos plane_pos, plane_pos_prev;
 
 bool error_disabled;
+
+extern "C" int ag_host_operational(void) { return !error_disabled; }
 static bool delayed_init_done;
 
 static float FlightLoopCb(float inElapsedSinceLastCall, [[maybe_unused]] float inElapsedTimeSinceLastFlightLoop, [[maybe_unused]] int inCounter,
@@ -840,6 +843,7 @@ PLUGIN_API int XPluginStart(char* out_name, char* out_sig, char* out_desc) {
 }
 
 PLUGIN_API void XPluginStop(void) {
+    ag_compat_stop();
     // be a good SDK citizen
     // destroy everything that might call SDK functions. Even LogMsg() is a wrapper around a SDK call.
 
@@ -874,6 +878,7 @@ PLUGIN_API void XPluginStop(void) {
 }
 
 PLUGIN_API void XPluginDisable(void) {
+    ag_compat_disable();
     XP12Jetway::RemoveAll();
     os_arpt = nullptr;
     adgs_arpt = nullptr;
@@ -896,6 +901,8 @@ PLUGIN_API int XPluginEnable(void) {
 
     stat_jw_acc_called = stat_anim_acc_called = stat_auto_drf_called = stat_jw_cache_hit = stat_sc_last = 0;
 
+    ag_compat_enable();
+
     LogMsg("plugin enabled");
     return 1;
 }
@@ -903,6 +910,8 @@ PLUGIN_API int XPluginEnable(void) {
 PLUGIN_API void XPluginReceiveMessage([[maybe_unused]] XPLMPluginID in_from, long in_msg, void* in_param) {
     if (error_disabled)
         return;
+
+    ag_compat_message(in_msg, in_param);
 
     // my plane loaded
     if (in_msg == XPLM_MSG_PLANE_LOADED && in_param == 0) {

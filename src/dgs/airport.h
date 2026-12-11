@@ -131,6 +131,10 @@ class Airport {
     void FindNearestStand();
     int FindDepartureStand();   // index in to stands_
 
+    // Only generated AutoDGS overrides this policy. Original SAM guidance and
+    // neighboring stands must not be disabled by an AutoGate association.
+    virtual bool UsesExternalGuidance(Stand&) { return false; }
+
   public:
     Airport() = delete;
     Airport(const Airport&) = delete;

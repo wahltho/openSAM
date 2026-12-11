@@ -28,7 +28,8 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/version.mak")
     endif()
 endif()
 set(VERSION_L "${VERSION_SHORT} ${OPENSAM_COMMIT}")
-set(_vh "${CMAKE_CURRENT_SOURCE_DIR}/src/version.h")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(_vh "${CMAKE_CURRENT_BINARY_DIR}/generated/version.h")
 set(_vh_content "// generated file!\n#define VERSION \"${VERSION_L}\"\n#define VERSION_SHORT \"${VERSION_SHORT}\"\n")
 if(EXISTS "${_vh}")
     file(READ "${_vh}" _vh_existing)
@@ -52,7 +53,7 @@ SET(IMGUI_SRCS
 # ==============================================================================
 # Sources
 # ==============================================================================
-add_library(openSAM SHARED src/opensam.cpp src/preferences.cpp src/autodgs_airport.cpp src/adgs_api.cpp src/seasons.cpp src/simbrief.cpp
+add_library(openSAM SHARED src/opensam.cpp src/autogate/autogate.c src/autogate/audio.cpp src/preferences.cpp src/autodgs_airport.cpp src/adgs_api.cpp src/seasons.cpp src/simbrief.cpp
     src/os_airport.cpp src/jetway.cpp src/os_jetway.cpp src/jwctrl.cpp src/os_anim.cpp src/scenery.cpp src/read_wav.cpp
     src/xp12_jetway_1.cpp src/xp12_jetway_2.cpp
     src/os_plane.cpp src/my_plane.cpp
@@ -73,6 +74,7 @@ set_target_properties(openSAM PROPERTIES PREFIX "" SUFFIX ".xpl")
 # Common compile settings
 # ==============================================================================
 target_include_directories(openSAM PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dgs
     ${CMAKE_SOURCE_DIR}/src/ImgWindow

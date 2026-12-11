@@ -97,6 +97,7 @@ class AdgsAirport : public dgs::Airport {
     bool editor_mode_{};
 
     void FlushUserCfg();
+    bool UsesExternalGuidance(dgs::Stand&) override;
 
    public:
     AdgsAirport() = delete;

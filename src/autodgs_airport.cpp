@@ -38,6 +38,7 @@
 
 #include "dgs/dgs.h"
 #include "dgs/plane.h"
+#include "autogate/guidance.h"
 
 #include "log_msg.h"
 
@@ -530,6 +531,10 @@ void AdgsAirport::CycleDgsType() {
         dynamic_cast<AdgsStand*>(stands_[active_stand_].get())->CycleDgsType();
         user_cfg_changed_ = true;
     }
+}
+
+bool AdgsAirport::UsesExternalGuidance(dgs::Stand& stand) {
+    return autogate::OwnsGuidance(stand, dgs::plane->nw_z_);
 }
 
 bool AdgsAirport::auto_post_parkbrake() const {

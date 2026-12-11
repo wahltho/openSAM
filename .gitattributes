@@ -1,0 +1,2 @@
+# Preserve vendored oracle sources byte for byte, including upstream whitespace.
+third-party/autogate/upstream/* -whitespace
