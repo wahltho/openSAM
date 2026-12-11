@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstring>
 #include <algorithm>
+#include <tuple>
 
 #include "XPLMGraphics.h"
 
@@ -191,31 +192,14 @@ bool JwCtrl::CheckConstraints() const noexcept {
             is_between(docked_extent_, jw_->min_extent_, jw_->max_extent_));
 }
 
-// a fuzzy comparator for jetway by door number
-// that will only give an approximate ordering that we will refine with a collision checks
+// Fixed height/longitudinal bands retain the approximate door preference without
+// pairwise tolerance comparisons, which can create cycles and violate std::sort.
 bool operator<(const JwCtrl& a, const JwCtrl& b) noexcept{
-    // height goes first
-    if (a.jw_->height_ < b.jw_->height_ - 1.0f)
-        return true;
-
-    if (a.jw_->height_ > b.jw_->height_ + 1.0f)
-        return false;
-
-    // then z
-    if (a.z_ < b.z_ - 0.5f)
-        return true;
-
-    if (a.z_ > b.z_ + 0.5f)
-        return false;
-
-    // then x, further left (= towards -x) is higher
-    if (a.x_ < b.x_)
-        return false;
-
-    if (a.x_ > b.x_)
-        return true;
-
-    return true;
+    auto key = [](const JwCtrl& j) {
+        return std::tuple{std::floor(j.jw_->height_), std::floor(j.z_ / 0.5f), -j.x_,
+                          j.jw_->height_, j.z_};
+    };
+    return key(a) < key(b);
 }
 
 // filter list of jetways jws[]for candidates and add them to nearest_jws[]

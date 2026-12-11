@@ -280,7 +280,7 @@ Display::Display(float width_m, float height_m, float x0, float y0, float z0)
 
     active_displays_++;
 
-    if (id_ == 1) {
+    if (!bg_thread.joinable()) {
         bg_stop_thread = false;
         bg_thread = std::thread(BgWorker);
         LogMsg("DynDisplay: Started background thread for baking of objects");
@@ -354,8 +354,20 @@ void Display::Bake() {
 
 // Start async load of xp object after the PNG file has been created in the background thread
 void Display::BakePhase2() {
-    if (!png_ok_)
-        throw std::runtime_error("Bake: Failed to save image: " + png_pathname_);
+    if (bake_error_) {
+        try {
+            std::rethrow_exception(bake_error_);
+        } catch (const std::exception& e) {
+            LogMsg("Display {} could not be created: {}", id_, e.what());
+        } catch (...) {
+            LogMsg("Display {} could not be created: unknown background error", id_);
+        }
+        return;
+    }
+    if (!png_ok_) {
+        LogMsg("Display {} could not save image: {}", id_, png_pathname_);
+        return;
+    }
 
     async_in_progress_ = true;
     XPLMLoadObjectAsync(obj_pathname_.c_str(), ObjectLoadedCb, this);
@@ -441,7 +453,10 @@ static bool SaveImagePng(const uint32_t* data, int width, int height, const std:
     struct spng_ihdr ihdr = {};
 
     // Creating an encoder context requires a flag
-    spng_ctx* ctx = spng_ctx_new(SPNG_CTX_ENCODER);
+    std::unique_ptr<spng_ctx, decltype(&spng_ctx_free)> context(spng_ctx_new(SPNG_CTX_ENCODER), spng_ctx_free);
+    spng_ctx* ctx = context.get();
+    if (!ctx)
+        throw std::runtime_error("Could not allocate PNG encoder");
 
     // Encode to internal buffer managed by the library
     spng_set_option(ctx, SPNG_ENCODE_TO_BUFFER, 1);
@@ -458,36 +473,27 @@ static bool SaveImagePng(const uint32_t* data, int width, int height, const std:
     // SPNG_ENCODE_FINALIZE will finalize the PNG with the end-of-file marker
     int ret = spng_encode_image(ctx, data, width * height * sizeof(uint32_t), SPNG_FMT_PNG, SPNG_ENCODE_FINALIZE);
     if (ret) {
-        LogMsg("spng_encode_image() error: {}", spng_strerror(ret));
-        spng_ctx_free(ctx);
-        return false;
+        throw std::runtime_error(std::string("spng_encode_image: ") + spng_strerror(ret));
     }
 
     size_t png_size;
     void* png_buf = spng_get_png_buffer(ctx, &png_size, &ret);
+    std::unique_ptr<void, decltype(&free)> buffer(png_buf, free);
     // User owns the buffer after a successful call
 
     if (png_buf == NULL) {
-        LogMsg("spng_get_png_buffer() error: {}", spng_strerror(ret));
-        return false;
+        throw std::runtime_error(std::string("spng_get_png_buffer: ") + spng_strerror(ret));
     }
 
     std::ofstream f(png_path, std::ios::binary);
     if (f.fail()) {
-        LogMsg("Can't open '{}'", png_path);
-        return false;
+        throw std::runtime_error("Could not open PNG file: " + png_path);
     }
 
     f.write((const char*)png_buf, png_size);
     f.close();
     if (f.fail())
-        LogMsg("write to png failed");
-    else {
-        // LogMsg("PNG '{}' created", png_path);
-    }
-
-    free(png_buf);
-    spng_ctx_free(ctx);
+        throw std::runtime_error("Could not write PNG file: " + png_path);
     return true;
 }
 
@@ -504,7 +510,6 @@ void Display::BgWorker() {
         });
 
         if (bg_stop_thread) {
-            LogMsg("Background thread stop requested, thread exiting");
             return;
         }
 
@@ -513,7 +518,11 @@ void Display::BgWorker() {
         in_q.pop();
         lock.unlock();
 
-        display->BakeBg();      // needs some time
+        try {
+            display->BakeBg();      // needs some time; no SDK calls on this thread
+        } catch (...) {
+            display->bake_error_ = std::current_exception();
+        }
 
         lock.lock();
         out_q.push(display);
@@ -553,6 +562,8 @@ void Display::BakeBg() {
                 "ATTR_light_level 0.0 1.0 opensam/dgs/vdgs_brightness 7000\n"
                 "TRIS 0 6\n";
     obj_file.close();
+    if (obj_file.fail())
+        throw std::runtime_error("Bake: Failed to write object: " + obj_pathname_);
 
     png_ok_ = image_->Save(xp_dir + png_pathname_);
     // LogMsg("Display::BakeBg: PNG file '{}' written, success={}", png_pathname_, png_ok_);
@@ -586,16 +597,18 @@ bool Initialize() {
 // static
 void Display::Finalize() {
     LogMsg("DynDisplay::Finalize: Finalizing DynDisplay subsystem");
-    if (bg_thread.get_id() == std::thread::id())
+    if (!bg_thread.joinable())
         return;
 
     LogMsg("Draining background thread for writing PNG files");
 
     {
         std::lock_guard<std::mutex> lock(q_mtx);
+        bg_stop_thread = true;
         while (!in_q.empty()) {
             Display* display = in_q.front();
             in_q.pop();
+            display->on_bg_q = false;
             if (!display->retired_) {
                 LogMsg("Display {} was on the background queue but not retired", display->id_);
             } else
@@ -603,15 +616,13 @@ void Display::Finalize() {
         }
     }
 
-    bg_stop_thread = true;
     in_q_cv.notify_one();  // Wake up the thread to process any remaining displays
-
-    std::this_thread::sleep_for(std::chrono::seconds(1));  // 1 s should be plenty
     bg_thread.join();
 
     while (!out_q.empty()) {
         Display* display = out_q.front();
         out_q.pop();
+        display->on_bg_q = false;
         if (!display->retired_) {
             LogMsg("Display {} was on the background queue but not retired", display->id_);
         } else

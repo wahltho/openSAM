@@ -43,6 +43,13 @@ Box<Float>::Box(Float center_lon, Float center_lat, Float dist_meters) noexcept 
     Float width_deg = height_deg / std::cos(center_lat * kD2R<Float>);
     min_lon_ = center_lon - width_deg;
     max_lon_ = center_lon + width_deg;
+    if (width_deg < static_cast<Float>(180)) {
+        min_lon_ = RA(min_lon_);
+        max_lon_ = RA(max_lon_);
+    } else {
+        min_lon_ = -180;
+        max_lon_ = 180;
+    }
     min_lat_ = center_lat - height_deg;
     max_lat_ = center_lat + height_deg;
 }
@@ -270,6 +277,9 @@ int LLQuadTree<Float, Item, kMaxItem>::Find(Float lon, Float lat, std::array<Ite
     if (root_ == nullptr)
         return 0;
 
+    lon = RA(lon);
+    lat = std::clamp(lat, static_cast<Float>(-89), static_cast<Float>(89));
+
     int ret_items = 0;
     const LLQuadTreeNode<Float, Item, kMaxItem>* node = root_.get();
     while (node != nullptr) {
@@ -296,11 +306,12 @@ int LLQuadTree<Float, Item, kMaxItem>::Find(Float lon, Float lat, std::array<Ite
         Float mid_lon = (node->bounds_.min_lon_ + node->bounds_.max_lon_) / 2;
         Float mid_lat = (node->bounds_.min_lat_ + node->bounds_.max_lat_) / 2;
 
-        if (lon < mid_lon && lat < mid_lat) {
+        // Longitude intervals are (min, max], so a split belongs to the west child.
+        if (lon <= mid_lon && lat < mid_lat) {
             node = node->children_[0].get();  // sw
-        } else if (lon >= mid_lon && lat < mid_lat) {
+        } else if (lon > mid_lon && lat < mid_lat) {
             node = node->children_[1].get();  // se
-        } else if (lon < mid_lon && lat >= mid_lat) {
+        } else if (lon <= mid_lon && lat >= mid_lat) {
             node = node->children_[2].get();  // nw
         } else {
             node = node->children_[3].get();  // ne

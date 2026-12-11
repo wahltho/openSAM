@@ -107,6 +107,16 @@ static void ParseDatarefs(const pugi::xml_node& sc_node) {
         }
 
         drf.n_tv = drf.t.size();
+        bool valid = drf.n_tv > 0;
+        for (int i = 0; i < drf.n_tv; ++i) {
+            valid = valid && std::isfinite(drf.t[i]) && std::isfinite(drf.v[i]) &&
+                    std::isfinite(drf.s[i]) && drf.t[i] >= 0.0f &&
+                    (i == 0 || drf.t[i] > drf.t[i - 1]);
+        }
+        if (!valid || (drf.autoplay && drf.t.back() <= 0.0f)) {
+            LogMsg("invalid animation curve for dataref '{}', ignored", name);
+            continue;
+        }
         SamDrf::sam_drfs.push_back(std::move(drf));
     }
 }

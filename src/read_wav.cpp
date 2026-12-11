@@ -80,7 +80,7 @@ void ReadWav(const std::string& fname, Sound& sound) {
 
     // loop over chunks and find first data chunk
     while (1 == fread(&chunk, sizeof(chunk), 1, f)) {
-        printf("chunk '%s' %d\n", chunk.id, chunk.size);
+        printf("chunk '%.4s' %u\n", chunk.id, chunk.size);
         if (0 == memcmp(chunk.id, "data", 4)) {
             void* data = malloc(chunk.size);
             if (NULL == data) {

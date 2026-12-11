@@ -116,10 +116,7 @@ class Jetway {
 
     // for the quadtree...
     void ComputeBbox() {
-        static constexpr float kLat2m = 111120;  // 1° lat in m
-        double dlat = kJw2ObjMax / kLat2m;
-        double dlon = kJw2ObjMax / (kLat2m * std::cos(latitude_ * kD2R));
-        bbox_ = {longitude_ - dlon, latitude_ - dlat, longitude_ + dlon, latitude_ + dlat};
+        bbox_ = quadtree::Box<double>(longitude_, latitude_, static_cast<double>(kJw2ObjMax));
     }
 
     double lon() const { return longitude_; }

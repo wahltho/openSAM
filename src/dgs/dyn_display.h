@@ -27,6 +27,7 @@
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include <exception>
 
 #include "XPLMScenery.h"
 
@@ -126,6 +127,7 @@ class Display {
     bool on_bg_q = false;             // true if the display is on the background thread queue
     bool retired_ = false;  // true if the display has been retired, will be deleted once the async loading is complete
     bool png_ok_ = false;   // true if the PNG file was successfully created in background thread
+    std::exception_ptr bake_error_;  // handed to the main thread through out_q
     std::string png_filename_;  // relative to the obj file, e.g. "X-eq-0001.png"
     std::string obj_pathname_;  // relative to <xp-root>
     std::string png_pathname_;

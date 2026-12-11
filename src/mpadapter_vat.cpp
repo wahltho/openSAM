@@ -200,8 +200,9 @@ float MpAdapter_vat::update() {
                 mp_plane->update(beacon_on, do_log);
             } else {
                 if (!beacon_on) {  // new creation only in parked state
-                    if (--spawn_remain < 0)
-                        break;
+                    if (spawn_remain == 0)
+                        continue;  // still visit and retain existing aircraft later in this snapshot
+                    --spawn_remain;
                     float x = plane.at("localX").get<float>();
                     float y = plane.at("localY").get<float>();
                     float z = plane.at("localZ").get<float>();

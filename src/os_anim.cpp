@@ -90,6 +90,8 @@ float SamAnim::AnimAcc(void* ref) {
                 continue;
 
             SamDrf& drf = SamDrf::sam_drfs[drf_idx];
+            if (drf.n_tv <= 0)
+                return 0.0f;
 
             if (now > cur_sc_ts + 20.0f) {  // avoid high freq flicker
                 cur_sc = sc;
@@ -142,6 +144,8 @@ static float AutoDrfAcc(void* ref) {
     }
 
     SamDrf& drf = SamDrf::sam_drfs[drf_idx];
+    if (drf.n_tv <= 0 || drf.t.back() <= 0.0f)
+        return 0.0f;
 
     float t = XPLMGetDataf(total_running_time_sec_dr);
 
@@ -181,6 +185,8 @@ void SamAnim::SetState(bool on) {
 
     if (reverse) {
         SamDrf& drf = SamDrf::sam_drfs[drf_idx];
+        if (drf.n_tv <= 0)
+            return;
         float t_rel = now - start_ts;
         float dt = drf.t[drf.n_tv - 1] - t_rel;
         start_ts = now - dt;

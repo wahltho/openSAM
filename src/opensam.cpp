@@ -58,6 +58,7 @@
 #include "jw_editor.h"
 #include "http_get.h"
 #include "log_msg.h"
+#include "ground_service_schedule.h"
 
 #include "version.h"
 
@@ -302,7 +303,7 @@ static int CmdToggleMpCb([[maybe_unused]] XPLMCommandRef cmdr, XPLMCommandPhase 
 static float FlightLoopCb(float inElapsedSinceLastCall,
                           [[maybe_unused]] float inElapsedTimeSinceLastFlightLoop, [[maybe_unused]] int inCounter,
                           [[maybe_unused]] void* inRefcon) {
-    static float jw_next_ts, dgs_next_ts, anim_next_ts, mp_update_next_ts;
+    static GroundServiceSchedule service_schedule;
     static bool on_ground_prev = false;
 
     if (error_disabled)
@@ -394,50 +395,12 @@ static float FlightLoopCb(float inElapsedSinceLastCall,
 
         assert(os_arpt == nullptr || adgs_arpt == nullptr);  // can't be both
 
-        // TODO: what if one of these values is not updated below due to if?
-        float jw_loop_delay = jw_next_ts - now;
-        float dgs_loop_delay = dgs_next_ts - now;
-        float anim_loop_delay = anim_next_ts - now;
-        float mp_update_delay = mp_update_next_ts - now;
-
-        float my_y_agl = my_plane->y_agl();
-        if (my_y_agl < kMultiPlayerHeightLimit && mp_adapter && mp_update_delay <= 0.0f)
-            mp_update_next_ts = now + mp_adapter->update();
-
-        if (!my_plane->is_helicopter_) {
-            if (jw_loop_delay <= 0.0f) {
-                jw_loop_delay = my_plane->JwStateMachine();
-                if (my_y_agl < kMultiPlayerHeightLimit && mp_adapter)
-                    jw_loop_delay = std::min(jw_loop_delay, mp_adapter->JwStateMachine());
-
-                jw_next_ts = now + jw_loop_delay;
-            }
-
-            if (os_arpt) {
-                if (dgs_loop_delay <= 0.0f) {
-                    dgs_loop_delay = os_arpt->StateMachine();
-                    dgs_next_ts = now + dgs_loop_delay;
-                }
-            }
-
-            if (adgs_arpt) {
-                if (dgs_loop_delay <= 0.0f) {
-                    dgs_loop_delay = adgs_arpt->StateMachine();
-                    dgs_next_ts = now + dgs_loop_delay;
-                }
-            }
-        }
-
-        if (anim_loop_delay <= 0.0f) {
-            anim_loop_delay = AnimStateMachine();
-            anim_next_ts = now + anim_loop_delay;
-        }
-        // LogMsg("jw_loop_delay: {:.2}", jw_loop_delay);
-        float delay = std::min(anim_loop_delay, std::min(jw_loop_delay, dgs_loop_delay));
-        if (delay <= 0.0f)  // negative is # of frames, 0 is stop
-            delay = -1.0f;
-
-        return delay;
+        // Keep the concrete airport type: OsAirport::StateMachine also drains pending SAM DGS.
+        if (os_arpt)
+            return service_schedule.Tick(now, *my_plane, mp_adapter.get(), os_arpt.get(),
+                                         AnimStateMachine, kMultiPlayerHeightLimit);
+        return service_schedule.Tick(now, *my_plane, mp_adapter.get(), adgs_arpt.get(),
+                                     AnimStateMachine, kMultiPlayerHeightLimit);
     } catch (const std::exception& e) {
         LogMsg("FlightLoopCb caught exception: {}, openSAM disabled", e.what());
         error_disabled = true;
