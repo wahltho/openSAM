@@ -1,3 +1,7 @@
+# Modified in the wahltho/openSAM fork on 2026-12-11:
+# Build the AutoGate integration and generate version headers in the build tree.
+# Change notice added on 2026-12-12.
+
 cmake_minimum_required(VERSION 3.20)
 project(openSAM LANGUAGES CXX C)
 

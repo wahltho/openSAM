@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Normalize date-line bounds and use consistent quadtree split boundaries.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    openSAM: manage DGS and jetways for X Plane
 //

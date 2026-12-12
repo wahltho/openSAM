@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Expose a guidance ownership policy for generated AutoDGS stands.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    AutoDGS / openSAM: Manage VDGS and jetways
 //

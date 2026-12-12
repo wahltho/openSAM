@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Validate SAM animation curves before publishing their datarefs.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    openSAM: manage DGS and jetways for X Plane
 //

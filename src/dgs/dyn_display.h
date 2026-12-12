@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Carry background display job failures to the main thread.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    openSAM: manage DGS X Plane
 //

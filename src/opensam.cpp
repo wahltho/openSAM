@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Integrate AutoGate lifecycle and audio, and correct ground-service scheduling.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    openSAM: manage DGS and jetways for X Plane
 //

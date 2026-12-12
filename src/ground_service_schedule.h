@@ -1,3 +1,10 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Extract and correct host scheduling for jetways, DGS, animation and traffic.
+ * Derived from src/opensam.cpp, Copyright (C) 2024, 2025, 2026 Holger Teutsch.
+ * Change notice added on 2026-12-12.
+ */
+
 // openSAM, LGPL-2.1-or-later.
 // Main-thread scheduling for aircraft jetways, multiplayer, DGS and animations.
 #pragma once

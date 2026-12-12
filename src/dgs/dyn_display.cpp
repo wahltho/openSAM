@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Handle bake failures per job and synchronize worker shutdown and cleanup.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    openSAM: manage DGS for X Plane
 //

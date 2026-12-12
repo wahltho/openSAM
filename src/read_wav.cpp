@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Bound FourCC logging to four bytes and use unsigned chunk sizes.
+ * Change notice added on 2026-12-12.
+ */
+
 //
 //    openSAM: open source SAM emulator for X Plane
 //

@@ -1,4 +1,10 @@
 /*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Adapt AutoGate ownership, caches, lifecycle and host integration.
+ * Change notice added on 2026-12-12.
+ */
+
+/*
  * AutoGate
  *
  * (c) Jonathan Harris 2006-2013

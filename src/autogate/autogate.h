@@ -1,3 +1,9 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-11:
+ * Adapt AutoGate declarations and SDK includes for the host plugin.
+ * Change notice added on 2026-12-12.
+ */
+
 #pragma once
 /*
  * AutoGate
