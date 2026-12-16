@@ -1,3 +1,8 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-16:
+ * Separate automatic DGS eligibility from retained airport and jetway data.
+ */
+
 //
 //    AutoDGS / openSAM: ManageVDGS
 //
@@ -80,6 +85,7 @@ class AptAirport {
     bool ignore_{false};      // e.g. no_autodgs marker present
 
    public:
+    bool autodgs_enabled_{false};  // tower policy affects guidance, not XP12 jetway collection
     bool has_xp12_jws_{false};  // whether this airport has XP12 jetways, from apt.dat
     Scenery* scenery_{nullptr};  // non-owning pointer to the scenery that owns this airport, if any
 
@@ -97,7 +103,8 @@ class AptAirport {
     // parse apt.dat, enter data into apt_airports_
     // if ignore is true, a dummy airport with that id will be added and marked as ignored
     // this will also shadow a global airport with the same id, so it won't be found by LocateAirport
-    // Append jetway records to the provided vector.
+    // Append jetway records independently of the filter_autodgs tower policy.
+    // Retained airports own the stand names referenced by those records.
     // The Scenery pointer 'sc' is associated with all airports parsed from this apt.dat.
     // -> true if any airport was successfully parsed, false otherwise
     static bool ParseAptDat(const std::string& fn, bool ignore, bool filter_autodgs, std::vector<AptJetway>& jetways,

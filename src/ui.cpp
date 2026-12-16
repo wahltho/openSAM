@@ -1,3 +1,8 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-16:
+ * Show jetway selection and docking controls independently of DGS availability.
+ */
+
 //
 //    openSAM: manage DGS and jetways for X Plane
 //
@@ -72,6 +77,7 @@ class Ui : public ImgWindow {
 
     // Main function: creates the window's UI
     void BuildInterface() override;
+    void BuildJetways();
 
    public:
     Ui(int left, int top, int right, int bot);
@@ -250,7 +256,8 @@ void Ui::BuildInterface() {
         ImGui::SetCursorPosX(col_2);
         ImGui::Text("'%s'%s", dgs_arpt->name().c_str(), xp12_jw_str);
     } else {
-        ImGui::Text("No airport loaded");
+        ImGui::TextUnformatted("No docking guidance loaded");
+        BuildJetways();
         return;
     }
 
@@ -392,6 +399,10 @@ void Ui::BuildInterface() {
         }
     }
 
+    BuildJetways();
+}
+
+void Ui::BuildJetways() {
     if (my_plane->nearest_jws_.empty())
         return;
 

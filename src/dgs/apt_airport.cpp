@@ -1,3 +1,8 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-16:
+ * Preserve XP12 jetways independently of automatic DGS tower eligibility.
+ */
+
 //
 //    AutoDGS: Show Marshaller or VDGS at default airports
 //
@@ -113,13 +118,14 @@ bool AptAirport::ParseAptDat(const std::string& fn, bool ignore, bool filter_aut
     std::string arpt_name;
     int jw_start_idx = jetways.size();   // start idx of jetways for the next airport
 
-    // save arpt if it has a tower frequency and stands
+    // Keep airport data for jetways even when automatic DGS is not eligible.
     auto save_arpt = [&]() {
         if (arpt == nullptr)
             return;
 
         // LogMsg("Save ---> '{}', {}, {}", arpt->icao_, arpt->has_twr_, arpt->stands_.size());
-        if ((!filter_autodgs || arpt->has_twr_) && arpt->stands_.size() > 0) {
+        arpt->autodgs_enabled_ = !arpt->stands_.empty() && (!filter_autodgs || arpt->has_twr_);
+        if (arpt->autodgs_enabled_ || arpt->has_xp12_jws_) {
             // final processing of stands_ vector
             arpt->stands_.shrink_to_fit();
             std::sort(arpt->stands_.begin(), arpt->stands_.end());
@@ -302,7 +308,9 @@ void AptAirport::LoadingFinished() {
     LogMsg("Loaded {} airports, building quadtree ...", apt_airports_.size());
     TimeCodeBlock tcb("airport quadtree");
     for (const auto& [n, a] : apt_airports_) {
-        if (!a->ignore_)
+        // Standless airports are retained only to preserve their jetways. Their
+        // empty stand/runway bounds cannot be inserted into the spatial index.
+        if (!a->ignore_ && !a->stands_.empty())
             apt_quadtree_.Insert(a);
     }
 }

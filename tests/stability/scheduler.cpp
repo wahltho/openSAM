@@ -1,3 +1,5 @@
+// Modified in the wahltho/openSAM fork on 2026-12-16:
+// Verify jetway services with no generated airport guidance.
 #include "check.h"
 #include "ground_service_schedule.h"
 struct Plane {
@@ -41,4 +43,11 @@ int main() {
     schedule.Tick(20, plane, &multiplayer, static_cast<SamAirport*>(nullptr), animate, 100);
     check(multiplayer.updates == updates, "height gate retained");
     check(plane.calls == 2, "own jetways retain scheduling");
+    GroundServiceSchedule without_guidance;
+    const int before = plane.calls;
+    const int animations_before = animations;
+    without_guidance.Tick(0, plane, static_cast<Multiplayer*>(nullptr),
+                          static_cast<Airport*>(nullptr), animate, 100);
+    check(plane.calls == before + 1 && animations == animations_before + 1,
+          "jetways and animations run without an airport guidance personality");
 }

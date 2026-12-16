@@ -34,6 +34,7 @@ AutoGate suite in `../autogate` remains a separate check.
 | traffic | Actual VAT adapter with SDK/plane-service doubles: ten new planes per update, existing plane after the limit retained and updated, actual removal and deferred creation. |
 | scheduler | Production scheduler with service doubles: helicopter DGS and multiplayer work, concrete SAM extension method, fixed-wing behavior, due times and height gate. |
 | display | Actual worker and PNG encoder: OBJ/PNG open failures, main-thread SDK/log use, successful work after failure, queued retirement, shutdown cleanup, repeated finalization and worker restart. |
+| apt-airport | Actual apt.dat parser and airport lookup: synthetic PASI bridge survives the tower filter with a stable stand name; DGS eligibility, custom/global priority, object overrides, bridges without stands, explicit exclusions and SAM behavior are preserved (2026-12-16). |
 
 The immediate shutdown case covers a queued or in-flight job depending on
 scheduling; it does not force both states separately. SDK doubles cannot prove

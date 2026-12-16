@@ -2,6 +2,7 @@
  * Modified in the wahltho/openSAM fork on 2026-12-11:
  * Integrate AutoGate lifecycle and audio, and correct ground-service scheduling.
  * Change notice added on 2026-12-12.
+ * Modified on 2026-12-16: keep jetway services running without automatic DGS.
  */
 
 //
@@ -222,6 +223,10 @@ void LoadAndActivateAirport() {
                     os_arpt->SetArrival();
                 }
             }
+        } else if (!arpt->autodgs_enabled_) {
+            os_arpt = nullptr;
+            adgs_arpt = nullptr;
+            LogMsg("AutoDGS disabled for airport {} without a tower; jetway services remain active", arpt->icao_);
         } else {                                                             // AutoDGS
             if (adgs_arpt == nullptr || adgs_arpt->name() != arpt->icao_) {  // don't reload same
                 adgs_arpt = nullptr;
@@ -383,9 +388,6 @@ static float FlightLoopCb(float inElapsedSinceLastCall,
         on_ground_prev = on_ground;
 
         XP12Jetway::InstanceAround(plane_pos.lat, plane_pos.lon, 3000.0f);
-
-        if (os_arpt  == nullptr && adgs_arpt == nullptr)
-            return 1.0f;  // no airport, nothing to do
 
         if (editor) {
             // poor man's window manager for the editor window

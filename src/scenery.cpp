@@ -2,6 +2,7 @@
  * Modified in the wahltho/openSAM fork on 2026-12-11:
  * Validate SAM animation curves before publishing their datarefs.
  * Change notice added on 2026-12-12.
+ * Modified on 2026-12-16: retain sceneries that supply XP12 jetways without stands.
  */
 
 //
@@ -728,6 +729,7 @@ void Scenery::CollectSceneries(const SceneryPacks& scp, bool manage_xp12_jetways
                       std::filesystem::exists(sc_path + "no_autodgs.txt", ec));
         }
 
+        const auto xp12_jetways_before = xp12_jetways.size();
         bool have_apt = dgs::AptAirport::ParseAptDat(sc_path + "Earth nav data/apt.dat", ignore,
                                                      /* filter_autodgs = */ !is_opensam, xp12_jetways, n_stands, sc);
         if (!have_apt) {
@@ -736,7 +738,7 @@ void Scenery::CollectSceneries(const SceneryPacks& scp, bool manage_xp12_jetways
         }
 
         // don't save empty sceneries
-        if (n_stands == 0 && sc->sam_anims_.empty()) {
+        if (n_stands == 0 && sc->sam_anims_.empty() && xp12_jetways.size() == xp12_jetways_before) {
             delete sc;
             continue;
         }
