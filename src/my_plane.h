@@ -1,3 +1,8 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-26:
+ * Expose observed ground-phase events separately from initial aircraft loading.
+ */
+
 //
 //    openSAM: manage DGS and jetways for X Plane
 //
@@ -25,6 +30,7 @@
 
 #include "dgs/plane.h"
 #include "os_plane.h"
+#include "ground_phase.h"
 
 //
 // Derived class that represents the XP-pilot's plane.
@@ -36,7 +42,7 @@ class MyPlane : public OsPlane, public dgs::Plane {
 
     XPLMDataRef plane_lat_dr_, plane_lon_dr_, plane_y_agl_dr_;
 
-    float on_ground_ts_;
+    GroundPhase ground_phase_;
     // for teleportation detection
     double parked_x_, parked_z_;
     unsigned parked_ngen_{};
@@ -55,6 +61,8 @@ class MyPlane : public OsPlane, public dgs::Plane {
 
     // update internal state
     void Update();
+    void ResetGroundPhase() { ground_phase_.Reset(); on_ground_ = false; }
+    GroundPhase::Event ground_event() const { return ground_phase_.event(); }
 
     void MemorizeParkedPos() override;  // for teleportation detection
     bool CheckParkedTeleportation() override;

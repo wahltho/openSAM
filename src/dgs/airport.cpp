@@ -2,6 +2,7 @@
  * Modified in the wahltho/openSAM fork on 2026-12-11:
  * Suspend generated guidance while a matching original AutoGate DGS owns it.
  * Change notice added on 2026-12-12.
+ * Modified on 2026-12-26: stop completed parking guidance when moving away.
  */
 
 //
@@ -58,6 +59,7 @@ static constexpr float kGoodZ_p = 0.2;   // stop position for nw / to stop
 static constexpr float kGoodZ_m = -0.5;  // stop position for nw / beyond stop
 
 static constexpr float kGoodX = 2.0;  // for mw
+static constexpr float kParkedMoveLimit = 2.0f;  // displacement from the accepted parking position
 
 static constexpr float kCrZ = 12;  // Closing Rate starts here VDGS, Marshaller uses 0.5 * kCrZ
 
@@ -355,6 +357,18 @@ float Airport::StateMachine() {
         }
     }
 
+    // Keep completed parking tied to its original stand. Check movement before
+    // another stand can be selected or automatic jetway/chocks actions can run.
+    if (parked_position_valid_ && active_stand_ >= 0) {
+        float x, z;
+        stands_[active_stand_]->Local2Stand(XPLMGetDatad(plane_x_dr), XPLMGetDatad(plane_z_dr), x, z);
+        if (std::hypot(x - parked_stand_x_, z - parked_stand_z_) > kParkedMoveLimit) {
+            LogMsg("leaving parked stand '{}', ending arrival guidance", stands_[active_stand_]->name());
+            ResetState(kIdle);
+            return 0.2f;
+        }
+    }
+
     static float last_tick_all = 0.0f;
 
     // update clock, brightness and other stuff for all stands at a low frequency
@@ -464,7 +478,8 @@ float Airport::StateMachine() {
 
     // throttle costly search...
     // ... but if we have a new selected stand activate it immediately
-    if (now > nearest_stand_ts_ + 2.0 || (selected_stand_ >= 0 && selected_stand_ != active_stand_)) {
+    if (!parked_position_valid_ && state_ < kParkBrakeSet &&
+        (now > nearest_stand_ts_ + 2.0 || (selected_stand_ >= 0 && selected_stand_ != active_stand_))) {
         FindNearestStand();
         nearest_stand_ts_ = now;
     }
@@ -616,8 +631,12 @@ float Airport::StateMachine() {
             int parkbrake_set = (XPLMGetDataf(parkbrake_dr) > 0.5f);
             if (!locgood)
                 new_state = kTrack;
-            else if (parkbrake_set || !beacon_on)
+            else if (parkbrake_set || !beacon_on) {
                 new_state = kParkBrakeSet;
+                parked_stand_x_ = plane_sl_x;
+                parked_stand_z_ = plane_sl_z;
+                parked_position_valid_ = true;
+            }
         } break;
 
         case kBad:
@@ -744,6 +763,8 @@ void Airport::ResetState(State new_state) {
     for (auto& s : stands_)
         s->SetIdle();
     active_stand_ = -1;
+    departure_stand_ = -1;
+    parked_position_valid_ = false;
 
     if (new_state == kIdle)
         selected_stand_ = -1;
@@ -751,7 +772,11 @@ void Airport::ResetState(State new_state) {
 
 void Airport::SetArrival() {
     // kick off guidance when we arrive at the airport
-    ResetState(plane->BeaconOn() ? Airport::kArrival : Airport::kIdle);
+    Activate(true);
+}
+
+void Airport::Activate(bool arrival) {
+    ResetState(arrival && plane->BeaconOn() ? Airport::kArrival : Airport::kIdle);
 }
 
 } // namespace dgs

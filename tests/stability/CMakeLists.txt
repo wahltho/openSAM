@@ -1,4 +1,5 @@
 # Modified in the wahltho/openSAM fork on 2026-12-16: add airport/jetway regressions.
+# Modified on 2026-12-26: exercise flight-phase activation and real parking guidance.
 cmake_minimum_required(VERSION 3.20)
 project(OpenSAMStabilityTests LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 23)
@@ -40,9 +41,11 @@ add_executable(wav wav.cpp "${SOURCE_ROOT}/src/read_wav.cpp")
 add_executable(traffic traffic.cpp)
 add_executable(scheduler scheduler.cpp)
 add_executable(apt-airport apt_airport.cpp "${SOURCE_ROOT}/src/dgs/apt_airport.cpp")
+add_executable(ground-phase ground_phase.cpp)
+add_executable(parking parking.cpp "${SOURCE_ROOT}/src/dgs/airport.cpp" "${SOURCE_ROOT}/src/dgs/marshaller.cpp")
 add_executable(display display.cpp "${SOURCE_ROOT}/src/dgs/dyn_display.cpp" "${SOURCE_ROOT}/third-party/spng.c")
 target_link_libraries(display PRIVATE Threads::Threads ZLIB::ZLIB)
-foreach(target geometry animation wav traffic scheduler display apt-airport)
+foreach(target geometry animation wav traffic scheduler display apt-airport ground-phase parking)
     add_test(NAME stability-${target} COMMAND ${target})
     set_tests_properties(stability-${target} PROPERTIES TIMEOUT 20)
 endforeach()

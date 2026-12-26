@@ -1,3 +1,8 @@
+/*
+ * Modified in the wahltho/openSAM fork on 2026-12-26:
+ * Initialize ground contact from the first sample without inventing a landing.
+ */
+
 //
 //    openSAM: open source SAM emulator for X Plane
 //
@@ -206,8 +211,7 @@ void MyPlane::PlaneLoadedCb() {
     icao_ = dgs::Plane::acf_icao_;  // copy to parent class for easier access
 
     // reinit all that stuff as this may be a different plane now
-    on_ground_ = false;
-    on_ground_ts_ = 0.0f;
+    ResetGroundPhase();
 
     // check whether door info is overridden in the config file
     door_info_.clear();
@@ -261,10 +265,9 @@ void MyPlane::Update() {
     psi_ = XPLMGetDataf(plane_true_psi_dr);
 
     // on ground detection
-    int og = (XPLMGetDataf(gear_fnrml_dr_) != 0.0);
-    if (og != on_ground_ && now > on_ground_ts_ + 10.0f) {
-        on_ground_ = og;
-        on_ground_ts_ = now;
+    ground_phase_.Update(now, XPLMGetDataf(gear_fnrml_dr_) != 0.0f);
+    on_ground_ = ground_phase_.on_ground();
+    if (ground_phase_.event() != GroundPhase::Event::None) {
         LogMsg("transition to on_ground: {}", on_ground_);
     }
 

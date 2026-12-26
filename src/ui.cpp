@@ -1,6 +1,7 @@
 /*
  * Modified in the wahltho/openSAM fork on 2026-12-16:
  * Show jetway selection and docking controls independently of DGS availability.
+ * Modified on 2026-12-26: retain jetway controls in Idle departure mode as well.
  */
 
 //
@@ -335,6 +336,7 @@ void Ui::BuildInterface() {
     if (dgs_arpt->state() == dgs::Airport::kIdle && my_plane->beacon_on()) {
         if (ImGui::Button("Set mode ARRIVAL"))
             dgs_arpt->SetArrival();
+        BuildJetways();
         return;
     }
 

@@ -2,6 +2,7 @@
  * Modified in the wahltho/openSAM fork on 2026-12-11:
  * Expose a guidance ownership policy for generated AutoDGS stands.
  * Change notice added on 2026-12-12.
+ * Modified on 2026-12-26: separate ground activation and retain a parking anchor.
  */
 
 //
@@ -133,6 +134,8 @@ class Airport {
     float distance_, sin_wave_prev_;
     // various timestamps for state changes and updates
     float state_change_ts_, nearest_stand_ts_, update_dgs_log_ts_;
+    bool parked_position_valid_{false};
+    float parked_stand_x_{}, parked_stand_z_{};
 
     void FindNearestStand();
     int FindDepartureStand();   // index in to stands_
@@ -156,6 +159,7 @@ class Airport {
     int nstands() const { return stands_.size(); }
 
     void ResetState(State new_state);
+    void Activate(bool arrival);  // initial ground load stays Idle; arrival is explicit
     void SetArrival();  // kick off guidance when we arrive at the airport
     void SetSelectedStand(int selected_stand);
     float StateMachine();

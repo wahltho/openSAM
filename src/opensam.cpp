@@ -3,6 +3,7 @@
  * Integrate AutoGate lifecycle and audio, and correct ground-service scheduling.
  * Change notice added on 2026-12-12.
  * Modified on 2026-12-16: keep jetway services running without automatic DGS.
+ * Modified on 2026-12-26: distinguish loaded ground situations from landings.
  */
 
 //
@@ -205,8 +206,8 @@ static int ManageXp12JetwaysAcc([[maybe_unused]] void* ref) {
 }
 
 //------------------------------------------------------------------------------------
-void LoadAndActivateAirport() {
-    LogMsg("plane is now on the ground, trying to identify airport and stand");
+void LoadAndActivateAirport(bool arrival) {
+    LogMsg("identifying ground airport, arrival activation: {}", arrival);
 
     const dgs::AptAirport* arpt = dgs::AptAirport::LocateAirport(plane_pos);
     if (arpt == nullptr) {
@@ -220,9 +221,9 @@ void LoadAndActivateAirport() {
                 os_arpt = std::make_unique<OsAirport>(*arpt);
                 if (os_arpt) {
                     LogMsg("airport {} loaded successfully with openSAM personality", os_arpt->name());
-                    os_arpt->SetArrival();
                 }
             }
+            os_arpt->Activate(arrival);
         } else if (!arpt->autodgs_enabled_) {
             os_arpt = nullptr;
             adgs_arpt = nullptr;
@@ -238,7 +239,7 @@ void LoadAndActivateAirport() {
             }
             if (adgs_arpt) {
                 LogMsg("airport {} loaded successfully with AutoDGS personality", adgs_arpt->name());
-                adgs_arpt->SetArrival();
+                adgs_arpt->Activate(arrival);
             }
         }
     }
@@ -268,7 +269,7 @@ static int CmdActivateCb([[maybe_unused]] XPLMCommandRef cmdr, XPLMCommandPhase 
     }
 
     // .. then try to activate one
-    LoadAndActivateAirport();
+    LoadAndActivateAirport(true);  // explicit manual arrival request
     return 0;
 }
 
@@ -315,7 +316,6 @@ static float FlightLoopCb(float inElapsedSinceLastCall,
                           [[maybe_unused]] float inElapsedTimeSinceLastFlightLoop, [[maybe_unused]] int inCounter,
                           [[maybe_unused]] void* inRefcon) {
     static GroundServiceSchedule service_schedule;
-    static bool on_ground_prev = false;
 
     if (error_disabled)
         return 0;
@@ -366,26 +366,26 @@ static float FlightLoopCb(float inElapsedSinceLastCall,
                 mp_adapter->Reset();
             os_arpt = nullptr;
             adgs_arpt = nullptr;
-            on_ground_prev = false;  // to trigger airport identification on next loop
+            my_plane->ResetGroundPhase();  // repositioning does not prove a landing
             return 5.0f; // let the dust settle
         }
 
-        // LogMsg("FlightLoopCb called, now: {:.2}, on_ground_prev: {}", now, on_ground_prev);
         my_plane->Update();
-        bool on_ground = my_plane->on_ground();
-        // LogMsg("on_ground: {}", on_ground);
-
-        // check for transition
-        if (on_ground != on_ground_prev) {
-            if (on_ground)
-                LoadAndActivateAirport();
-            else {  // airborne
+        switch (my_plane->ground_event()) {
+            case GroundPhase::Event::InitialGround:
+                LoadAndActivateAirport(false);
+                break;
+            case GroundPhase::Event::Landed:
+                LoadAndActivateAirport(true);
+                break;
+            case GroundPhase::Event::InitialAirborne:
+            case GroundPhase::Event::Airborne:
                 os_arpt = nullptr;
                 adgs_arpt = nullptr;
-            }
+                break;
+            case GroundPhase::Event::None:
+                break;
         }
-
-        on_ground_prev = on_ground;
 
         XP12Jetway::InstanceAround(plane_pos.lat, plane_pos.lon, 3000.0f);
 
@@ -871,6 +871,10 @@ PLUGIN_API int XPluginEnable(void) {
         return 0;
 
     stat_jw_acc_called = stat_anim_acc_called = stat_auto_drf_called = stat_jw_cache_hit = stat_sc_last = 0;
+    os_arpt = nullptr;
+    adgs_arpt = nullptr;
+    if (my_plane)
+        my_plane->ResetGroundPhase();
 
     ag_compat_enable();
 
@@ -897,6 +901,12 @@ PLUGIN_API void XPluginReceiveMessage([[maybe_unused]] XPLMPluginID in_from, lon
 
     // Everything before XPLM_MSG_AIRPORT_LOADED has bogus datarefs.
     //   Anyway it's too late for the current scenery.
+    if (in_msg == XPLM_MSG_AIRPORT_LOADED) {
+        // The SDK sends this for user repositioning, not normal scenery streaming.
+        os_arpt = nullptr;
+        adgs_arpt = nullptr;
+        my_plane->ResetGroundPhase();
+    }
     if ((in_msg == XPLM_MSG_AIRPORT_LOADED) || (airport_loaded && (in_msg == XPLM_MSG_SCENERY_LOADED))) {
         airport_loaded = 1;
         Seasons::nh = (my_plane->lat() >= 0.0);
